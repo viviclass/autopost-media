@@ -1,0 +1,12 @@
+{
+  "name": "vivi-ai-creator-studio",
+  "version": "0.2.0",
+  "private": true,
+  "description": "ViVi AI Creator Studio - 五位 AI 員工接力的短影音製片工作室（第一階段）",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test server/"
+  },
+  "engines": { "node": ">=20" }
+}
