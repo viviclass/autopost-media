@@ -17,7 +17,8 @@ function loadSkill(agent) {
   // 每次讀檔，改技能文件後不用重啟
   const rules = fs.readFileSync(path.join(SKILLS_DIR, 'project-rules.md'), 'utf8');
   const own = fs.readFileSync(path.join(SKILLS_DIR, agent.skill), 'utf8');
-  return `${rules}\n\n---\n\n你的職位：${agent.name}（${agent.en}）\n\n${own}`;
+  const chars = fs.readFileSync(path.join(SKILLS_DIR, 'characters.md'), 'utf8');
+  return `${rules}\n\n---\n\n${chars}\n\n---\n\n你的職位：${agent.name}（${agent.en}）\n\n${own}`;
 }
 
 const byId = Object.fromEntries(AGENTS.map(a => [a.id, a]));

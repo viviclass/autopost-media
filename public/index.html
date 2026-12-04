@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ViVi AI Creator Studio｜薇光 AI 小廢片製片工廠</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>ViVi AI Creator Studio <small>薇光 AI 小廢片製片工廠</small></h1>
+  <div class="hdr">
+    <span id="llmBadge" class="badge">…</span>
+    <span class="badge" id="costBadge">費用 $0.0000</span>
+    <label class="switch"><span>導演模式</span><input type="checkbox" id="modeToggle"></label>
+  </div>
+</header>
+
+<main>
+  <section id="studio" aria-label="工作室"></section>
+
+  <section class="panel">
+    <div class="brief">
+      <textarea id="brief" rows="3" placeholder="貼上主題、參考影片描述或逐字稿。例如：機場行李超重，AIKO 偷塞零食，KAI 崩潰。"></textarea>
+      <div class="row">
+        <button id="runBtn" class="primary">▶ 開始製片</button>
+        <button id="retryBtn" hidden>↻ 重做失敗的那一站</button>
+      </div>
+      <div id="gateBox" class="gate" hidden>
+        <b>導演（你）審核中</b> — 導演已定稿，確認後才會交給下一位。
+        <input id="gateNote" placeholder="想修改的地方（選填），例如：結尾更荒謬一點">
+        <button id="approveBtn" class="primary">✔ 批准，繼續</button>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <button data-tab="log" class="on">編劇室 / 紀錄</button>
+      <button data-tab="chat">對話</button>
+      <button data-tab="out">成果</button>
+    </nav>
+    <div id="tab-log" class="tab"></div>
+    <div id="tab-chat" class="tab" hidden>
+      <div class="chatwho">與 <select id="chatAgent"></select> 對話（也可以直接點上面的員工）</div>
+      <div id="chatBox"></div>
+      <form id="chatForm"><input id="chatInput" placeholder="跟他說…例如：這支想更荒謬一點" autocomplete="off"><button class="primary">送出</button></form>
+    </div>
+    <div id="tab-out" class="tab" hidden></div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
