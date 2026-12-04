@@ -31,6 +31,13 @@
         <input id="gateNote" placeholder="想修改的地方（選填），例如：結尾更荒謬一點">
         <button id="approveBtn" class="primary">✔ 批准，繼續</button>
       </div>
+      <div id="assetBox" class="gate" hidden>
+        <b>🎬 即夢手動站</b>
+        <span>① 到「成果」分頁，把每張提示詞卡片複製到即夢生成。② 生成完把圖片或影片傳回這裡（可多選，可略過）。③ 按「繼續」。</span>
+        <input type="file" id="fileInput" multiple accept=".png,.jpg,.jpeg,.webp,.mp4,.mov">
+        <div id="assetList" class="assets"></div>
+        <button id="assetGo" class="primary">✔ 已在即夢完成，繼續</button>
+      </div>
     </div>
 
     <nav class="tabs">

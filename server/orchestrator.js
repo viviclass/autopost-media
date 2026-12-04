@@ -45,8 +45,8 @@ async function ask(agentId, prompt, { mock, maxTokens, history } = {}) {
 
 const shorten = (t, n = 28) => { const x = t.replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
 
-function waitApprove() {
-  state.run.status = 'waiting';
+function waitApprove(kind = 'director') {
+  state.run.status = 'waiting'; state.run.waitingFor = kind;
   emit('run', { run: state.run });
   return new Promise(resolve => { gate = { resolve }; });
 }
@@ -92,7 +92,7 @@ async function stageDirector(run) {
 async function stageProducer(run) {
   say('producer', '算一下要幾段、多少點數。');
   return ask('producer', `導演定稿：\n${run.stages[1].output}\n\n請整理成生成計畫（首幀圖提示詞、各段影片提示詞、尾幀承接、預估點數）。`,
-    { mock: '【示範】生成計畫：首幀圖 1 張；影片 2 段 × 5s；段 1 尾幀 → 段 2 首幀。預估點數：示範值。※尚未接影片 API。' });
+    { maxTokens: 2000, mock: '【首幀圖提示詞】\n機場秤重器爆表紅燈閃爍，AIKO（女神變身版，紅色洋裝）假裝是行李趴在秤上，KAI 崩潰捧臉。極度 Q 版 3D 公仔質感，9:16。\n【段1 影片提示詞】\n（約 5 秒）鏡頭推近秤重器，警報閃爍。KAI: "Why is the bag… breathing?" 音效：嘟嘟警報。\n【段2 影片提示詞】\n以上一段尾幀作為首幀。（約 5 秒）AIKO 睜眼 "Surprise!"。音效：彈簧聲。\n【生成順序與注意】\n先生首幀圖，再依序生成段 1、段 2。【示範內容】' });
 }
 
 async function stageEditor(run) {
@@ -131,8 +131,14 @@ async function execute(run, from = 0) {
     if (agent === 'director' && state.mode === 'director') {
       setAgent(agent, 'waiting', '請導演（你）審核！');
       note(agent, '導演模式：等你批准定稿才會繼續', 'wait');
-      await waitApprove();
-      run.status = 'running'; emit('run', { run });
+      await waitApprove('director');
+      run.status = 'running'; delete run.waitingFor; emit('run', { run });
+    }
+    if (agent === 'producer') {
+      setAgent(agent, 'waiting', '請到即夢生成，完成後回來！');
+      note(agent, '手動站：請把提示詞貼到即夢生成，傳回成品後按「繼續」', 'wait');
+      await waitApprove('assets');
+      run.status = 'running'; delete run.waitingFor; emit('run', { run });
     }
     const next = STAGES[i + 1];
     if (next) {
@@ -151,9 +157,15 @@ function start(brief, mode) {
   if (mode) state.mode = mode;
   for (const a of AGENTS) setAgent(a.id, 'idle', '待命中…');
   const run = { id: 'run_' + Date.now(), brief, status: 'running', cost: 0, note: '',
-    stages: AGENTS.map(a => ({ agent: a.id, status: 'todo', output: '' })) };
+    assets: [], stages: AGENTS.map(a => ({ agent: a.id, status: 'todo', output: '' })) };
   execute(run).catch(e => note(null, e.message, 'error'));
   return run;
+}
+
+function addAsset(runId, asset) {
+  const run = state.run;
+  if (!run || run.id !== runId) throw new Error('找不到對應的任務');
+  run.assets.push(asset); emit('assets', { assets: run.assets });
 }
 
 function approve(noteText) {
@@ -198,4 +210,4 @@ async function chat(agentId, message) {
 
 function setMode(m) { if (!['auto', 'director'].includes(m)) throw new Error('mode 錯誤'); state.mode = m; emit('mode', { mode: m }); }
 
-module.exports = { clients, snapshot, start, approve, retry, chat, setMode, state };
+module.exports = { addAsset, clients, snapshot, start, approve, retry, chat, setMode, state };

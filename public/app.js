@@ -71,6 +71,19 @@ function addLog(ev) {
   el.scrollTop = el.scrollHeight;
 }
 
+function cards(text) {
+  const parts = text.split(/^(?=【.+?】)/m).filter(x => x.trim());
+  if (parts.length < 2 || !/^【/.test(parts[0])) return `<pre>${esc(text)}</pre>`;
+  return parts.map((x, i) => {
+    const m = x.match(/^【(.+?)】\s*([\s\S]*)$/); const title = m ? m[1] : '內容', body = m ? m[2].trim() : x.trim();
+    return `<div class="card"><h5>${esc(title)}<button data-copy="${i}">複製</button></h5><pre data-body="${i}">${esc(body)}</pre></div>`;
+  }).join('');
+}
+function renderAssets() {
+  const list = S?.run?.assets || [];
+  const html = list.map(a => `<div class="a">${a.kind === 'video' ? `<video src="${a.url}" controls preload="metadata"></video>` : `<img src="${a.url}" alt="">`}<span>${esc(a.name.replace(/^\d+_/, ''))}</span></div>`).join('');
+  $('#assetList').innerHTML = html;
+}
 function renderOut() {
   const run = S?.run; const el = $('#tab-out');
   if (!run) { el.innerHTML = '<div class="ev">還沒有任務。</div>'; return; }
@@ -78,8 +91,13 @@ function renderOut() {
     const a = AGENTS.find(x => x.id === st.agent);
     return `<div class="out"><h4>${a.no} ${a.name}　<span class="st">${st.status}</span>
       ${st.status === 'done' || st.status === 'failed' ? `<button data-retry="${i}">↻ 從這站重做</button>` : ''}</h4>
-      <pre>${esc(st.error ? '錯誤：' + st.error : st.output || '（尚未產出）')}</pre></div>`;
-  }).join('');
+      ${st.error ? `<pre>${esc('錯誤：' + st.error)}</pre>` : st.output ? (st.agent === 'producer' ? cards(st.output) : `<pre>${esc(st.output)}</pre>`) : '<pre>（尚未產出）</pre>'}</div>`;
+  }).join('') + ((run.assets || []).length ? `<div class="out"><h4>🎬 已上傳的成品</h4><div class="assets" style="padding:10px">${$('#assetList').innerHTML}</div></div>` : '');
+  el.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    const t = b.closest('.card').querySelector('pre').textContent;
+    try { await navigator.clipboard.writeText(t); b.textContent = '已複製 ✔'; } catch { b.textContent = '請手動選取'; }
+    setTimeout(() => b.textContent = '複製', 1500);
+  });
   el.querySelectorAll('[data-retry]').forEach(b => b.onclick = () => post('/api/retry', { index: +b.dataset.retry }));
 }
 
@@ -88,7 +106,9 @@ function renderRun() {
   const busy = run && ['running', 'waiting'].includes(run.status);
   $('#runBtn').disabled = !!busy;
   $('#retryBtn').hidden = !(run && run.status === 'failed');
-  $('#gateBox').hidden = !(run && run.status === 'waiting');
+  $('#gateBox').hidden = !(run && run.status === 'waiting' && run.waitingFor === 'director');
+  $('#assetBox').hidden = !(run && run.status === 'waiting' && run.waitingFor === 'assets');
+  renderAssets();
   $('#costBadge').textContent = `費用 $${(run?.cost || 0).toFixed(4)}${S.state.llm === 'mock' ? '（示範）' : ''}`;
   renderOut();
 }
@@ -114,6 +134,7 @@ function onEvent(ev) {
     case 'run': S.run = ev.run; renderRun(); break;
     case 'stage': if (S.run) { S.run.stages[ev.index] = ev.stage; renderOut(); } break;
     case 'cost': if (S.run) { S.run.cost = ev.cost; renderRun(); } break;
+    case 'assets': if (S.run) { S.run.assets = ev.assets; renderAssets(); renderOut(); } break;
     case 'mode': $('#modeToggle').checked = ev.mode === 'director'; break;
     case 'chat': break;
   }
@@ -122,6 +143,17 @@ function onEvent(ev) {
 $('#runBtn').onclick = () => post('/api/run', { brief: $('#brief').value, mode: $('#modeToggle').checked ? 'director' : 'auto' });
 $('#retryBtn').onclick = () => post('/api/retry');
 $('#approveBtn').onclick = () => { post('/api/approve', { note: $('#gateNote').value }); $('#gateNote').value = ''; };
+$('#assetGo').onclick = () => post('/api/approve', {});
+$('#fileInput').onchange = async e => {
+  for (const f of e.target.files) {
+    $('#assetGo').disabled = true; $('#assetGo').textContent = `上傳中：${f.name}…`;
+    try {
+      const r = await fetch(`/api/upload?run=${encodeURIComponent(S.run.id)}&name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f });
+      const j = await r.json(); if (!r.ok) alert(j.error || '上傳失敗');
+    } catch (err) { alert('上傳失敗：' + err.message); }
+  }
+  e.target.value = ''; $('#assetGo').disabled = false; $('#assetGo').textContent = '✔ 已在即夢完成，繼續';
+};
 $('#modeToggle').onchange = e => post('/api/mode', { mode: e.target.checked ? 'director' : 'auto' });
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
